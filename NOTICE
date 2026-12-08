@@ -1,0 +1,8 @@
+Spitzli Cloud plugin template
+Copyright (c) 2026 Spitzli Development and contributors.
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+proto/spitzli/cloud/v1/cloud.proto is copied unchanged from Spitzli Cloud
+(https://github.com/spitzli/cloud, contracts/spitzli/cloud/v1/cloud.proto),
+also licensed under Apache-2.0.

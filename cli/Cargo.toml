@@ -1,0 +1,15 @@
+[package]
+name = "cloud-plugin"
+description = "Scaffold Spitzli Cloud plugins and pin their Protobuf descriptors"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+protoc-bin-vendored = "3"
+sha2 = "0.10.9"
