@@ -48,7 +48,7 @@ embeds its source files, so `cargo install --locked --path cli` works too.
 | Path | Purpose |
 |---|---|
 | `proto/example/projectnotice/v1/project_notice.proto` | The plugin contract: one service, one unary `Read`, its messages and `Configuration` |
-| `proto/spitzli/cloud/v1/cloud.proto` | Unchanged copy of the Core contract for `ProjectId` (see `NOTICE`) |
+| `buf.yaml` and `buf.lock` | Pinned public Core contract for `ProjectId` (see `NOTICE`) |
 | `manifest.yml` | Bindings, permission, configuration message, UI contributions and the descriptor SHA-256 |
 | `descriptor.bin` | Generated `FileDescriptorSet` of the plugin file without imports |
 | `provider/` | gRPC provider. `build.rs` generates the bindings from the `.proto` in `manifest.yml`'s namespace |
