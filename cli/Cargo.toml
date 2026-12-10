@@ -11,5 +11,4 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-protoc-bin-vendored = "3"
 sha2 = "0.10.9"

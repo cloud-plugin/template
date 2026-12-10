@@ -136,3 +136,11 @@ server --config cloud.yml extension grant PROJECT_ID SUBJECT
 ## License
 
 Apache-2.0. See `LICENSE` and `NOTICE`.
+
+
+## Core Protobuf dependency
+
+This plugin pins the public `buf.build/spitzli/cloud` schema with `buf.yaml`
+and `buf.lock`. The plugin descriptor contains only the plugin contract.
+The [Buf CLI](https://buf.build/docs/cli/installation/) resolves the locked
+schemas for Rust code generation and descriptor checks during development.

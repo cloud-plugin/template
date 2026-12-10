@@ -43,10 +43,8 @@ const FILES: &[(&str, &str)] = &[
         "provider/src/main.rs",
         include_str!("../../provider/src/main.rs"),
     ),
-    (
-        "proto/spitzli/cloud/v1/cloud.proto",
-        include_str!("../../proto/spitzli/cloud/v1/cloud.proto"),
-    ),
+    ("buf.yaml", include_str!("../../buf.yaml")),
+    ("buf.lock", include_str!("../../buf.lock")),
     (
         "proto/example/projectnotice/v1/project_notice.proto",
         include_str!("../../proto/example/projectnotice/v1/project_notice.proto"),
@@ -330,17 +328,26 @@ fn descriptor(dir: &Path, check: bool) -> Result<String, String> {
         _ => return Err(format!("expected one .proto file in {}", source.display())),
     };
     let output = std::env::temp_dir().join(format!("cloud-plugin-{}.bin", std::process::id()));
-    let protoc = protoc_bin_vendored::protoc_bin_path().map_err(|error| error.to_string())?;
-    let status = Command::new(protoc)
-        .arg(format!("--descriptor_set_out={}", output.display()))
-        .arg(format!("--proto_path={}", dir.join("proto").display()))
-        .arg(&proto)
+    let relative = proto.strip_prefix(dir).map_err(|error| error.to_string())?;
+    let buf = std::env::var_os("BUF").unwrap_or_else(|| "buf".into());
+    let status = Command::new(buf)
+        .current_dir(dir)
+        .args([
+            "build",
+            "--as-file-descriptor-set",
+            "--exclude-imports",
+            "--exclude-source-info",
+        ])
+        .arg("--path")
+        .arg(relative)
+        .arg("-o")
+        .arg(&output)
         .status()
-        .map_err(|error| format!("protoc: {error}"))?;
-    let bytes = fs::read(&output).map_err(|error| format!("protoc output: {error}"));
+        .map_err(|error| format!("Buf CLI required to generate the descriptor: {error}"))?;
+    let bytes = fs::read(&output).map_err(|error| format!("Buf output: {error}"));
     let _ = fs::remove_file(&output);
     if !status.success() {
-        return Err(format!("protoc failed for {}", proto.display()));
+        return Err(format!("buf build failed for {}", proto.display()));
     }
     let bytes = bytes?;
     let sha = format!("{:x}", Sha256::digest(&bytes));
