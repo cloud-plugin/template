@@ -3,45 +3,25 @@
 A working [Spitzli Cloud](https://github.com/spitzli/cloud) plugin and the
 starting point for your own. It contains one unary project read, its
 Protobuf source, a pinned manifest and descriptor, typed non-secret settings,
-both UI contributions, a Rust provider with tests, and the `cloud-plugin`
-CLI that creates new plugins from it.
-
-The example `Project notice` plugin answers a read for a project with an
-operator-configured notice, a severity and, if enabled, the project ID.
+both UI contributions and a Rust provider with tests. The provider returns a
+notice, severity and optional project ID.
 
 ## Start your plugin
 
-**From GitHub:** select **Use this template** → **Create a new repository**
-on [cloud-plugin/template](https://github.com/cloud-plugin/template),
-or run:
+[Install the Spitzli CLI](https://docs.spitzli.cloud/developers/cli) and use
+a new directory. You need Bun and a Rust toolchain for development.
 
 ```sh
-gh repo create my-org/my-plugin --template cloud-plugin/template --public --clone
+spitzli plugin create invoice-status --namespace acme.invoices.v1
+cd invoice-status
+spitzli plugin test
 ```
 
-Then give the copy its own name and namespace with the CLI (next section),
-or edit the files by hand and run `cargo run -p cloud-plugin -- descriptor`.
-
-**With the CLI:** create a separate, independently buildable plugin:
-
-```sh
-cargo run --locked -p cloud-plugin -- new ../invoice-status \
-  --name "Invoice status" --namespace acme.invoices.v1 --version 0.1.0
-cd ../invoice-status
-cargo test --locked
-```
-
-`new` checks the name, namespace and version against the rules Spitzli Cloud
-enforces, refuses non-empty destinations and never overwrites a file. It
-writes the Protobuf source, manifest and bindings, the provider, its tests,
-CI and this README, and then generates and pins the descriptor. The CLI
-embeds its source files, so `cargo install --locked --path cli` works too.
-
-| Input | Becomes |
-|---|---|
-| `--namespace acme.invoices.v1` | Protobuf package, `proto/acme/invoices/v1/`, binding prefix |
-| `--name "Invoice status"` | UI title, `invoice_status` binding suffix, `invoice-status-provider` crate |
-| `--version 0.1.0` | `version` in `manifest.yml` (increase it for each approved upgrade) |
+A namespace selects a Rust extension. The CLI derives the title and crate
+name from the directory and starts at version `0.1.0`. Use `--name` and
+`--version` to override these defaults. Run `spitzli plugin dev` in the
+project to try the read with synthetic data. The manifest's `cli.command`
+exposes the approved read through `spitzli extension-read`.
 
 ## Layout
 
@@ -52,7 +32,6 @@ embeds its source files, so `cargo install --locked --path cli` works too.
 | `manifest.yml` | Bindings, permission, configuration message, UI contributions and the descriptor SHA-256 |
 | `descriptor.bin` | Generated `FileDescriptorSet` of the plugin file without imports |
 | `provider/` | gRPC provider. `build.rs` generates the bindings from the `.proto` in `manifest.yml`'s namespace |
-| `cli/` | `cloud-plugin new` and `cloud-plugin descriptor` |
 
 ## What Spitzli Cloud supports
 
@@ -72,23 +51,22 @@ embeds its source files, so `cargo install --locked --path cli` works too.
   configuration schema in the operator panel (`/plugins/{instance}`).
   `project_tools` lists the read in the customer Console
   (`/projects/{project}/tools`) for users whose grant Core confirms. Spitzli
-  Cloud does not run plugin JavaScript or plugin pages. Isolated plugin pages
-  need a future microfrontend contract.
+  Cloud also supports [standalone UI plugins](https://docs.spitzli.cloud/developers/cli) in isolated frames.
 - **Private plugins.** Add `private: true` to the manifest to hide all
   bindings from callers without a grant.
 
 After changing the `.proto` or the namespace, regenerate and pin:
 
 ```sh
-cargo run --locked -p cloud-plugin -- descriptor          # write descriptor.bin and the SHA-256
-cargo run --locked -p cloud-plugin -- descriptor --check  # CI: fail if either is stale
+spitzli plugin descriptor          # write descriptor.bin and the SHA-256
+spitzli plugin descriptor --check  # CI: fail if either is stale
 ```
 
 ## Build and run the provider
 
 ```sh
-cargo test --locked
-cargo build --locked --release
+spitzli plugin test
+spitzli plugin build
 PROVIDER_LISTEN=127.0.0.1:50061 PROVIDER_TOKEN="$(openssl rand -hex 32)" \
   target/release/project-notice-provider
 ```
@@ -100,17 +78,18 @@ correlate.
 
 ## Validate and call it with Spitzli Cloud
 
-Use the same revision as the validator in `.github/workflows/ci.yml`.
+For optional Core integration tests, run these commands from the plugin directory with Docker available.
 
 ```sh
+PLUGIN="$PWD"
 git clone --branch main https://github.com/spitzli/cloud.git ../cloud
 cd ../cloud
 bun tools/plugin-sources.ts
 bun install --frozen-lockfile
 cargo build --locked -p server
-target/debug/server validate-extension ../my-plugin/manifest.yml ../my-plugin/descriptor.bin
-target/debug/server describe-extension ../my-plugin/manifest.yml ../my-plugin/descriptor.bin
-just test-plugin ../my-plugin ../my-plugin/target/debug/project-notice-provider
+target/debug/server validate-extension "$PLUGIN/manifest.yml" "$PLUGIN/descriptor.bin"
+target/debug/server describe-extension "$PLUGIN/manifest.yml" "$PLUGIN/descriptor.bin"
+just test-plugin "$PLUGIN" "$PLUGIN/target/release/project-notice-provider"
 ```
 
 `just test-plugin` needs Docker. It starts disposable PostgreSQL state and

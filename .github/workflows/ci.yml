@@ -25,13 +25,12 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
-      - run: cargo run --locked -p cloud-plugin -- descriptor --check
-      - name: Scaffold a second plugin and build it on its own
+      - name: Check the committed descriptor and manifest digest
         run: |
-          cargo run --locked -p cloud-plugin -- new "$RUNNER_TEMP/scaffold" --name "Scaffold check" --namespace scaffold.check.v1
-          cd "$RUNNER_TEMP/scaffold"
-          cargo test --locked
-          cargo run --locked -p cloud-plugin -- descriptor --check
+          buf build --as-file-descriptor-set --exclude-imports --exclude-source-info \
+            --path proto/example/projectnotice/v1/project_notice.proto -o "$RUNNER_TEMP/descriptor.bin"
+          cmp descriptor.bin "$RUNNER_TEMP/descriptor.bin"
+          grep -Fx "descriptor_sha256: $(sha256sum descriptor.bin | cut -d' ' -f1)" manifest.yml
 
   cloud-validator:
     runs-on: ubuntu-latest
