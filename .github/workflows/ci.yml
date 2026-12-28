@@ -10,7 +10,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   # Spitzli Cloud revision whose validator checks this plugin.
-  CLOUD_REF: feat/refactor
+  CLOUD_REF: main
 
 jobs:
   plugin:
@@ -42,7 +42,13 @@ jobs:
           repository: spitzli/cloud
           ref: ${{ env.CLOUD_REF }}
           path: .cloud
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.3
       - name: Build the Spitzli Cloud validator
         working-directory: .cloud
-        run: cargo build --locked -p server
+        run: |
+          bun tools/plugin-sources.ts
+          bun install --frozen-lockfile
+          cargo build --locked -p server
       - run: .cloud/target/debug/server validate-extension manifest.yml descriptor.bin

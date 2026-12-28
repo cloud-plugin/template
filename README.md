@@ -12,11 +12,11 @@ operator-configured notice, a severity and, if enabled, the project ID.
 ## Start your plugin
 
 **From GitHub:** select **Use this template** → **Create a new repository**
-on [spitzli/cloud-plugin-template](https://github.com/spitzli/cloud-plugin-template),
+on [cloud-plugin/template](https://github.com/cloud-plugin/template),
 or run:
 
 ```sh
-gh repo create my-org/my-plugin --template spitzli/cloud-plugin-template --public --clone
+gh repo create my-org/my-plugin --template cloud-plugin/template --public --clone
 ```
 
 Then give the copy its own name and namespace with the CLI (next section),
@@ -100,12 +100,14 @@ correlate.
 
 ## Validate and call it with Spitzli Cloud
 
-Use a Spitzli Cloud checkout of the revision you target (currently the
-`feat/refactor` branch):
+Use the same revision as the validator in `.github/workflows/ci.yml`.
 
 ```sh
-git clone --branch feat/refactor https://github.com/spitzli/cloud.git ../cloud
-cd ../cloud && bun install --frozen-lockfile && cargo build --locked -p server
+git clone --branch main https://github.com/spitzli/cloud.git ../cloud
+cd ../cloud
+bun tools/plugin-sources.ts
+bun install --frozen-lockfile
+cargo build --locked -p server
 target/debug/server validate-extension ../my-plugin/manifest.yml ../my-plugin/descriptor.bin
 target/debug/server describe-extension ../my-plugin/manifest.yml ../my-plugin/descriptor.bin
 just test-plugin ../my-plugin ../my-plugin/target/debug/project-notice-provider
@@ -144,3 +146,12 @@ This plugin pins the public `buf.build/spitzli/cloud` schema with `buf.yaml`
 and `buf.lock`. The plugin descriptor contains only the plugin contract.
 The [Buf CLI](https://buf.build/docs/cli/installation/) resolves the locked
 schemas for Rust code generation and descriptor checks during development.
+
+## Releasing a plugin
+
+Use Conventional Commits. Run **Semantic plugin release** from Actions on
+`main` to preview the semantic version and changelog. Synchronize the package,
+lockfile and manifest versions in a reviewed change. Dispatch again on
+`main` with **publish** enabled and the approved version, such as `0.1.0`.
+A pushed tag never starts a release. The GitHub source release includes a
+generated changelog. Registering a runtime artifact is a separate step.

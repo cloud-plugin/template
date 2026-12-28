@@ -21,6 +21,18 @@ const FILES: &[(&str, &str)] = &[
         ".github/workflows/ci.yml",
         include_str!("../../.github/workflows/ci.yml"),
     ),
+    (
+        ".github/workflows/release.yml",
+        include_str!("../../.github/workflows/release.yml"),
+    ),
+    (
+        ".github/versions.py",
+        include_str!("../../.github/versions.py"),
+    ),
+    (
+        ".github/release.mjs",
+        include_str!("../../.github/release.mjs"),
+    ),
     (".gitignore", include_str!("../../.gitignore")),
     ("Cargo.lock", include_str!("../../Cargo.lock")),
     ("Cargo.toml", include_str!("../../Cargo.toml")),
@@ -222,6 +234,24 @@ impl Plugin {
             } else {
                 self.render(path)
             };
+            if path == "Cargo.toml" {
+                contents = contents.replacen(
+                    &format!("version = \"{}\"", env!("CARGO_PKG_VERSION")),
+                    &format!("version = \"{}\"", self.version),
+                    1,
+                );
+            } else if path == "Cargo.lock" {
+                for name in [
+                    "cloud-plugin".to_owned(),
+                    self.render("project-notice-provider"),
+                ] {
+                    let prefix = format!("name = \"{name}\"\nversion = ");
+                    contents = contents.replace(
+                        &format!("{prefix}\"{}\"", env!("CARGO_PKG_VERSION")),
+                        &format!("{prefix}\"{}\"", self.version),
+                    );
+                }
+            }
             if path == "manifest.yml" {
                 contents = contents
                     .lines()
@@ -479,6 +509,10 @@ mod tests {
         );
         let lock = fs::read_to_string(dir.join("Cargo.lock")).unwrap();
         assert!(lock.contains("name = \"scaffold-test-provider\""));
+        assert!(lock.contains("name = \"scaffold-test-provider\"\nversion = \"2.0.0\""));
+        assert!(lock.contains("name = \"cloud-plugin\"\nversion = \"2.0.0\""));
+        assert!(dir.join(".github/workflows/release.yml").is_file());
+        assert!(dir.join(".github/release.mjs").is_file());
         let leftovers = [
             NAMESPACE.to_owned(),
             NAMESPACE.replace('.', "/"),
